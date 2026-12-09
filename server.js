@@ -1,0 +1,177 @@
+// Plain Node HTTP server: serves static files from /public and a small JSON API.
+// No frameworks. Ticket data lives in SQLite; the cart lives in a cookie.
+const http = require('node:http');
+const fs = require('node:fs');
+const path = require('node:path');
+const db = require('./db');
+
+const PORT = process.env.PORT || 3000;
+const PUBLIC_DIR = path.join(__dirname, 'public');
+const CART_COOKIE = 'cart';
+const MAX_QTY = 10;
+
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.ico': 'image/x-icon',
+};
+
+// ---------- cookie helpers ----------
+
+function parseCookies(header = '') {
+  const out = {};
+  for (const part of header.split(';')) {
+    const i = part.indexOf('=');
+    if (i < 0) continue;
+    out[part.slice(0, i).trim()] = decodeURIComponent(part.slice(i + 1).trim());
+  }
+  return out;
+}
+
+// Cart cookie holds a JSON object of { eventId: quantity }.
+function readCart(req) {
+  try {
+    const raw = parseCookies(req.headers.cookie)[CART_COOKIE];
+    const parsed = raw ? JSON.parse(raw) : {};
+    const cart = {};
+    for (const [id, qty] of Object.entries(parsed)) {
+      const n = Number(qty);
+      if (/^\d+$/.test(id) && Number.isInteger(n) && n > 0) cart[id] = Math.min(n, MAX_QTY);
+    }
+    return cart;
+  } catch {
+    return {};
+  }
+}
+
+function cartCookie(cart) {
+  const value = encodeURIComponent(JSON.stringify(cart));
+  // 30 days; readable by the page's JS so the header badge can show the count.
+  return `${CART_COOKIE}=${value}; Path=/; Max-Age=${60 * 60 * 24 * 30}; SameSite=Lax`;
+}
+
+// ---------- response helpers ----------
+
+function sendJson(res, status, data, headers = {}) {
+  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', ...headers });
+  res.end(JSON.stringify(data));
+}
+
+function readBody(req) {
+  return new Promise((resolve, reject) => {
+    let body = '';
+    req.on('data', (chunk) => {
+      body += chunk;
+      if (body.length > 1e5) req.destroy();
+    });
+    req.on('end', () => {
+      try { resolve(body ? JSON.parse(body) : {}); } catch (e) { reject(e); }
+    });
+    req.on('error', reject);
+  });
+}
+
+// ---------- data access ----------
+
+const listEvents = db.prepare('SELECT * FROM events ORDER BY event_date');
+const getEvent = db.prepare('SELECT * FROM events WHERE id = ?');
+
+function cartSummary(cart) {
+  const items = [];
+  for (const [id, qty] of Object.entries(cart)) {
+    const event = getEvent.get(Number(id));
+    if (event) items.push({ ...event, quantity: qty, subtotal: event.price * qty });
+  }
+  const total = items.reduce((sum, i) => sum + i.subtotal, 0);
+  const count = items.reduce((sum, i) => sum + i.quantity, 0);
+  return { items, count, total };
+}
+
+// ---------- API routes ----------
+
+async function handleApi(req, res, url) {
+  const { pathname } = url;
+
+  if (req.method === 'GET' && pathname === '/api/events') {
+    return sendJson(res, 200, listEvents.all());
+  }
+
+  const eventMatch = pathname.match(/^\/api\/events\/(\d+)$/);
+  if (req.method === 'GET' && eventMatch) {
+    const event = getEvent.get(Number(eventMatch[1]));
+    return event ? sendJson(res, 200, event) : sendJson(res, 404, { error: 'Event not found' });
+  }
+
+  if (req.method === 'GET' && pathname === '/api/cart') {
+    return sendJson(res, 200, cartSummary(readCart(req)));
+  }
+
+  // Add a ticket: { eventId, quantity? }
+  if (req.method === 'POST' && pathname === '/api/cart') {
+    let body;
+    try { body = await readBody(req); } catch { return sendJson(res, 400, { error: 'Invalid JSON' }); }
+    const id = Number(body.eventId);
+    const qty = Number(body.quantity ?? 1);
+    if (!Number.isInteger(id) || !getEvent.get(id)) return sendJson(res, 404, { error: 'Event not found' });
+    if (!Number.isInteger(qty) || qty < 1) return sendJson(res, 400, { error: 'Invalid quantity' });
+
+    const cart = readCart(req);
+    cart[id] = Math.min((cart[id] || 0) + qty, MAX_QTY);
+    return sendJson(res, 200, cartSummary(cart), { 'Set-Cookie': cartCookie(cart) });
+  }
+
+  // Remove one event's tickets from the cart
+  const cartItemMatch = pathname.match(/^\/api\/cart\/(\d+)$/);
+  if (req.method === 'DELETE' && cartItemMatch) {
+    const cart = readCart(req);
+    delete cart[cartItemMatch[1]];
+    return sendJson(res, 200, cartSummary(cart), { 'Set-Cookie': cartCookie(cart) });
+  }
+
+  // Empty the cart
+  if (req.method === 'DELETE' && pathname === '/api/cart') {
+    return sendJson(res, 200, cartSummary({}), { 'Set-Cookie': cartCookie({}) });
+  }
+
+  return sendJson(res, 404, { error: 'Not found' });
+}
+
+// ---------- static files ----------
+
+function serveStatic(req, res, url) {
+  let pathname = decodeURIComponent(url.pathname);
+  if (pathname === '/') pathname = '/index.html';
+
+  const filePath = path.normalize(path.join(PUBLIC_DIR, pathname));
+  if (!filePath.startsWith(PUBLIC_DIR + path.sep)) {
+    res.writeHead(403);
+    return res.end('Forbidden');
+  }
+
+  fs.readFile(filePath, (err, data) => {
+    if (err) {
+      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+      return res.end('Not found');
+    }
+    res.writeHead(200, { 'Content-Type': MIME[path.extname(filePath)] || 'application/octet-stream' });
+    res.end(data);
+  });
+}
+
+const server = http.createServer((req, res) => {
+  const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+  if (url.pathname.startsWith('/api/')) {
+    handleApi(req, res, url).catch((err) => {
+      console.error(err);
+      sendJson(res, 500, { error: 'Server error' });
+    });
+  } else {
+    serveStatic(req, res, url);
+  }
+});
+
+server.listen(PORT, () => {
+  console.log(`Concert tickets running at http://localhost:${PORT}`);
+});

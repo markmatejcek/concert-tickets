@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Event details · Stagelight Tickets</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <a href="/" class="logo">Stagelight<span>Tickets</span></a>
+    <a href="/cart.html" class="cart-link">Cart <span class="cart-count" id="cart-count">0</span></a>
+  </header>
+
+  <main class="container">
+    <a href="/" class="back-link">&larr; All concerts</a>
+    <p class="status" id="status">Loading event…</p>
+
+    <article class="event-detail" id="event-detail" hidden>
+      <img id="event-image" alt="">
+      <div class="event-detail-body">
+        <h1 id="event-artist"></h1>
+        <dl class="facts">
+          <dt>Venue</dt><dd id="event-venue"></dd>
+          <dt>Date</dt><dd id="event-date"></dd>
+          <dt>Price</dt><dd id="event-price"></dd>
+        </dl>
+        <p id="event-description"></p>
+
+        <form class="add-form" id="add-form">
+          <label for="quantity">Tickets</label>
+          <select id="quantity" name="quantity">
+            <option>1</option><option>2</option><option>3</option><option>4</option>
+          </select>
+          <button type="submit" class="btn">Add to cart</button>
+        </form>
+        <p class="notice" id="notice" role="status" aria-live="polite"></p>
+      </div>
+    </article>
+  </main>
+
+  <script src="/js/common.js"></script>
+  <script src="/js/event.js"></script>
+</body>
+</html>

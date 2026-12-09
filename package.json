@@ -1,0 +1,12 @@
+{
+  "name": "concert-tickets",
+  "version": "1.0.0",
+  "description": "Concert ticket listing with a cookie-based cart, using plain HTML, CSS, JavaScript and SQLite.",
+  "private": true,
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning server.js"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  }
+}
