@@ -5,11 +5,23 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Event details · Stagelight Tickets</title>
   <link rel="stylesheet" href="/styles.css">
+  <script>
+    // Apply the saved theme (or the system setting) before the page draws, so it never flashes.
+    (function () {
+      var saved = null;
+      try { saved = localStorage.getItem('theme'); } catch (e) {}
+      var theme = saved || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+      document.documentElement.setAttribute('data-theme', theme);
+    })();
+  </script>
 </head>
 <body>
   <header class="site-header">
     <a href="/" class="logo">Stagelight<span>Tickets</span></a>
-    <a href="/cart.html" class="cart-link">Cart <span class="cart-count" id="cart-count">0</span></a>
+    <div class="header-actions">
+      <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch theme"></button>
+      <a href="/cart.html" class="cart-link">Cart <span class="cart-count" id="cart-count">0</span></a>
+    </div>
   </header>
 
   <main class="container">
