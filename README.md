@@ -21,6 +21,7 @@ Then open http://localhost:3000.
 | `/` | Lists all upcoming concerts |
 | `/event.html?id=N` | Details for one concert, with an **Add to cart** button |
 | `/cart.html` | Shows the cart, with remove and empty buttons |
+| `/summary.html` | Order summary: tickets, fees, sales tax and the grand total |
 
 ## API
 
@@ -29,6 +30,7 @@ Then open http://localhost:3000.
 | GET | `/api/events` | All events |
 | GET | `/api/events/:id` | One event |
 | GET | `/api/cart` | Cart contents (read from the cookie) |
+| GET | `/api/cart/summary` | Cart with fees, tax and total (set in `PRICING` in `server.js`) |
 | POST | `/api/cart` | Add tickets: `{ "eventId": 1, "quantity": 2 }` |
 | DELETE | `/api/cart/:id` | Remove one event from the cart |
 | DELETE | `/api/cart` | Empty the cart |

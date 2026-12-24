@@ -10,6 +10,14 @@ const PUBLIC_DIR = path.join(__dirname, 'public');
 const CART_COOKIE = 'cart';
 const MAX_QTY = 10;
 
+// Placeholder fees and tax for the order summary. Change these to suit.
+const PRICING = {
+  serviceFeeRate: 0.10,      // 10% of each ticket's price
+  facilityFeePerTicket: 3.5, // flat $3.50 per ticket
+  orderFee: 2.95,            // flat $2.95 per order
+  taxRate: 0.0825,           // 8.25% sales tax, charged on tickets and fees
+};
+
 const MIME = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
@@ -89,6 +97,44 @@ function cartSummary(cart) {
   return { items, count, total };
 }
 
+// Full price breakdown for the summary page. Works in whole cents so the
+// numbers always add up exactly, then converts back to dollars.
+function orderSummary(cart) {
+  const { items, count } = cartSummary(cart);
+  const cents = (n) => Math.round(n * 100);
+
+  let subtotal = 0;
+  let serviceFee = 0;
+  const lines = items.map((item) => {
+    const lineTotal = cents(item.price) * item.quantity;
+    const lineService = Math.round(cents(item.price) * PRICING.serviceFeeRate) * item.quantity;
+    subtotal += lineTotal;
+    serviceFee += lineService;
+    return { ...item, subtotal: lineTotal / 100 };
+  });
+
+  const facilityFee = cents(PRICING.facilityFeePerTicket) * count;
+  const orderFee = count > 0 ? cents(PRICING.orderFee) : 0;
+  const fees = serviceFee + facilityFee + orderFee;
+  const tax = Math.round((subtotal + fees) * PRICING.taxRate);
+  const total = subtotal + fees + tax;
+
+  return {
+    items: lines,
+    count,
+    subtotal: subtotal / 100,
+    fees: [
+      { label: `Service fee (${PRICING.serviceFeeRate * 100}% per ticket)`, amount: serviceFee / 100 },
+      { label: `Facility fee ($${PRICING.facilityFeePerTicket.toFixed(2)} per ticket)`, amount: facilityFee / 100 },
+      { label: 'Order processing fee', amount: orderFee / 100 },
+    ],
+    feesTotal: fees / 100,
+    taxLabel: `Sales tax (${+(PRICING.taxRate * 100).toFixed(3)}%)`,
+    tax: tax / 100,
+    total: total / 100,
+  };
+}
+
 // ---------- API routes ----------
 
 async function handleApi(req, res, url) {
@@ -106,6 +152,10 @@ async function handleApi(req, res, url) {
 
   if (req.method === 'GET' && pathname === '/api/cart') {
     return sendJson(res, 200, cartSummary(readCart(req)));
+  }
+
+  if (req.method === 'GET' && pathname === '/api/cart/summary') {
+    return sendJson(res, 200, orderSummary(readCart(req)));
   }
 
   // Add a ticket: { eventId, quantity? }

@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Order summary · Stagelight Tickets</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script>
+    // Apply the saved theme (or the system setting) before the page draws, so it never flashes.
+    (function () {
+      var saved = null;
+      try { saved = localStorage.getItem('theme'); } catch (e) {}
+      var theme = saved || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+      document.documentElement.setAttribute('data-theme', theme);
+    })();
+  </script>
+</head>
+<body>
+  <header class="site-header">
+    <a href="/" class="logo">Stagelight<span>Tickets</span></a>
+    <div class="header-actions">
+      <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch theme"></button>
+      <a href="/cart.html" class="cart-link">Cart <span class="cart-count" id="cart-count">0</span></a>
+    </div>
+  </header>
+
+  <main class="container">
+    <a href="/cart.html" class="back-link">&larr; Back to cart</a>
+    <h1>Order summary</h1>
+    <p class="status" id="status">Loading summary…</p>
+
+    <section class="summary" id="summary" hidden>
+      <h2 class="summary-heading">Tickets</h2>
+      <ul class="summary-items" id="summary-items"></ul>
+
+      <dl class="summary-totals">
+        <div class="summary-row"><dt>Tickets subtotal</dt><dd id="sum-subtotal"></dd></div>
+        <div id="sum-fees"></div>
+        <div class="summary-row"><dt>Fees total</dt><dd id="sum-fees-total"></dd></div>
+        <div class="summary-row"><dt id="sum-tax-label">Sales tax</dt><dd id="sum-tax"></dd></div>
+        <div class="summary-row summary-grand"><dt>Total</dt><dd id="sum-total"></dd></div>
+      </dl>
+      <p class="muted summary-note">Fees and tax are placeholder amounts for this demo.</p>
+    </section>
+  </main>
+
+  <script src="/js/common.js"></script>
+  <script src="/js/summary.js"></script>
+</body>
+</html>

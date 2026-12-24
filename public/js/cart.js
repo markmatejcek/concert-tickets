@@ -5,6 +5,7 @@
   const tbody = document.getElementById('cart-body');
   const total = document.getElementById('cart-total');
   const clearBtn = document.getElementById('clear-cart');
+  const actions = document.getElementById('cart-actions');
 
   function render(cart) {
     updateCartBadge(cart.count);
@@ -14,13 +15,13 @@
       status.hidden = false;
       status.textContent = 'Your cart is empty.';
       table.hidden = true;
-      clearBtn.hidden = true;
+      actions.hidden = true;
       return;
     }
 
     status.hidden = true;
     table.hidden = false;
-    clearBtn.hidden = false;
+    actions.hidden = false;
 
     for (const item of cart.items) {
       const tr = document.createElement('tr');
