@@ -28,6 +28,18 @@
     <h1>Upcoming concerts</h1>
     <p class="lede">Pick a show to see details and add tickets to your cart.</p>
     <p class="status" id="status">Loading events…</p>
+
+    <section class="carousel" id="carousel" aria-roledescription="carousel" aria-labelledby="carousel-heading" hidden>
+      <div class="carousel-header">
+        <h2 id="carousel-heading">Coming up next</h2>
+        <p class="carousel-position muted" id="carousel-position" aria-live="off"></p>
+      </div>
+      <div class="carousel-viewport">
+        <ul class="carousel-track" id="carousel-track"></ul>
+      </div>
+    </section>
+
+    <h2 class="section-heading" id="all-heading" hidden>All concerts</h2>
     <ul class="event-grid" id="event-list"></ul>
   </main>
 

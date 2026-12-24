@@ -35,19 +35,24 @@ const seed = [
     'Americana trio touring their second record.'],
   ['Hollow Frequency', 'Underpass Club', 'Brooklyn, NY', '2027-04-02T22:00', 28.0,
     'Late-night electronic set with live drums.'],
+  ['Paper Lantern Orchestra', 'Riverside Amphitheater', 'Minneapolis, MN', '2027-04-17T19:30', 52.0,
+    'A twelve-piece chamber-pop ensemble playing under the stars.'],
+  ['Static Bloom', 'The Echo Vault', 'Seattle, WA', '2027-05-01T21:00', 35.0,
+    'Dream-pop duo celebrating the release of their debut album.'],
 ];
 
-const count = db.prepare('SELECT COUNT(*) AS n FROM events').get().n;
-if (count === 0) {
-  const insert = db.prepare(`
-    INSERT INTO events (artist, venue, city, event_date, price, image_url, description)
-    VALUES (?, ?, ?, ?, ?, ?, ?)
-  `);
-  for (const [artist, venue, city, date, price, description] of seed) {
-    const slug = artist.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-    insert.run(artist, venue, city, date, price,
-      `https://picsum.photos/seed/${slug}/800/500`, description);
-  }
+// Add any seed event that isn't in the database yet, so an existing
+// tickets.db also picks up events added to this list later.
+const exists = db.prepare('SELECT 1 FROM events WHERE artist = ? AND event_date = ?');
+const insert = db.prepare(`
+  INSERT INTO events (artist, venue, city, event_date, price, image_url, description)
+  VALUES (?, ?, ?, ?, ?, ?, ?)
+`);
+for (const [artist, venue, city, date, price, description] of seed) {
+  if (exists.get(artist, date)) continue;
+  const slug = artist.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+  insert.run(artist, venue, city, date, price,
+    `https://picsum.photos/seed/${slug}/800/500`, description);
 }
 
 module.exports = db;

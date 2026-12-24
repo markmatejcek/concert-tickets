@@ -163,7 +163,7 @@ h1 { margin: 0 0 0.25rem; font-size: calc(var(--min-font) * 2); letter-spacing: 
 }
 
 .event-card-body { padding: 1rem; }
-.event-card h2 { margin: 0 0 0.25rem; font-size: calc(var(--min-font) * 1.15); line-height: 1.2; }
+.event-card h3 { margin: 0 0 0.25rem; font-size: calc(var(--min-font) * 1.15); line-height: 1.2; }
 .event-card p { margin: 0; }
 .venue { color: var(--muted); }
 .date { margin-top: 0.35rem !important; }
@@ -337,3 +337,53 @@ h1 { margin: 0 0 0.25rem; font-size: calc(var(--min-font) * 2); letter-spacing: 
 .summary-grand dd { color: var(--accent); }
 
 .summary-note { margin: 1rem 0 0; }
+
+/* ---------- carousel: next 9 events, 3 on screen ---------- */
+
+.carousel { margin-top: 1.5rem; }
+.carousel[hidden], .section-heading[hidden] { display: none; }
+
+.carousel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+}
+.carousel-header h2,
+.section-heading {
+  margin: 0;
+  font-size: calc(var(--min-font) * 1.4);
+  letter-spacing: -0.01em;
+}
+.section-heading { margin-top: 2.5rem; }
+.carousel-position { margin: 0; font-variant-numeric: tabular-nums; }
+
+/* The viewport is a window onto the track; only 3 cards fit inside it. */
+.carousel-viewport {
+  overflow: hidden;
+  margin-top: 1rem;
+  padding: 4px;    /* room for card shadows and the focus outline */
+  margin-left: -4px;
+  margin-right: -4px;
+}
+
+.carousel-track {
+  --gap: 1.25rem;
+  position: relative; /* card positions are measured from the track's left edge */
+  display: flex;
+  gap: var(--gap);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  transition: transform 0.5s ease;
+}
+
+.carousel-track .event-card {
+  /* Three cards plus the two gaps between them fill the viewport exactly. */
+  flex: 0 0 calc((100% - 2 * var(--gap)) / 3);
+}
+
+/* People who ask their device for less motion get a jump instead of a slide. */
+@media (prefers-reduced-motion: reduce) {
+  .carousel-track { transition: none; }
+}
