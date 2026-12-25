@@ -24,6 +24,8 @@
     </div>
   </header>
 
+  <div class="cart-alert" id="cart-alert" role="status" hidden></div>
+
   <main class="container">
     <a href="/" class="back-link">&larr; All concerts</a>
     <p class="status" id="status">Loading event…</p>
@@ -31,6 +33,10 @@
     <article class="event-detail" id="event-detail" hidden>
       <img id="event-image" alt="">
       <div class="event-detail-body">
+        <div class="cancelled-banner" id="cancelled-banner" role="alert" hidden>
+          <strong>Cancelled by the venue.</strong> Tickets are no longer on sale.
+          <a href="/">See other concerts</a>
+        </div>
         <h1 id="event-artist"></h1>
         <dl class="facts">
           <dt>Venue</dt><dd id="event-venue"></dd>

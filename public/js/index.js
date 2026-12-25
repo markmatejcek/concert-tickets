@@ -6,8 +6,9 @@ const ROTATE_EVERY_MS = 1000; // move along by one event every second
 
 // Build one event card (used by both the carousel and the full list).
 function eventCard(ev) {
+  const cancelled = ev.status === 'cancelled';
   const li = document.createElement('li');
-  li.className = 'event-card';
+  li.className = cancelled ? 'event-card cancelled' : 'event-card';
 
   const link = document.createElement('a');
   link.href = `/event.html?id=${ev.id}`;
@@ -33,8 +34,14 @@ function eventCard(ev) {
 
   const price = document.createElement('p');
   price.className = 'price';
-  price.textContent = formatPrice(ev.price);
+  price.textContent = cancelled ? 'Cancelled by the venue' : formatPrice(ev.price);
 
+  if (cancelled) {
+    const badge = document.createElement('span');
+    badge.className = 'badge-cancelled';
+    badge.textContent = 'Cancelled';
+    body.append(badge);
+  }
   body.append(artist, venue, date, price);
   link.append(img, body);
   li.append(link);
@@ -42,10 +49,10 @@ function eventCard(ev) {
 }
 
 function startCarousel(events) {
-  // Next 9 events that haven't happened yet, soonest first.
+  // Next 9 events that haven't happened yet and aren't cancelled, soonest first.
   const now = new Date();
   const upcoming = events
-    .filter((ev) => new Date(ev.event_date) >= now)
+    .filter((ev) => ev.status !== 'cancelled' && new Date(ev.event_date) >= now)
     .sort((a, b) => new Date(a.event_date) - new Date(b.event_date))
     .slice(0, CAROUSEL_SIZE);
   if (upcoming.length === 0) return;

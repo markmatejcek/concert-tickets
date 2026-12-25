@@ -6,9 +6,11 @@
   const total = document.getElementById('cart-total');
   const clearBtn = document.getElementById('clear-cart');
   const actions = document.getElementById('cart-actions');
+  const cancelledActions = document.getElementById('cancelled-actions');
+  const removeCancelledBtn = document.getElementById('remove-cancelled');
 
   function render(cart) {
-    updateCartBadge(cart.count);
+    updateCartBadge(cart);
     tbody.innerHTML = '';
 
     if (cart.items.length === 0) {
@@ -16,15 +18,18 @@
       status.textContent = 'Your cart is empty.';
       table.hidden = true;
       actions.hidden = true;
+      cancelledActions.hidden = true;
       return;
     }
 
     status.hidden = true;
     table.hidden = false;
     actions.hidden = false;
+    cancelledActions.hidden = cart.cancelledCount === 0;
 
     for (const item of cart.items) {
       const tr = document.createElement('tr');
+      if (item.cancelled) tr.className = 'cancelled';
 
       const eventCell = document.createElement('td');
       const link = document.createElement('a');
@@ -34,6 +39,12 @@
       venue.className = 'muted';
       venue.textContent = item.venue;
       eventCell.append(link, venue);
+      if (item.cancelled) {
+        const badge = document.createElement('span');
+        badge.className = 'badge-cancelled';
+        badge.textContent = 'Cancelled by venue';
+        eventCell.append(badge);
+      }
 
       const dateCell = document.createElement('td');
       dateCell.textContent = formatDate(item.event_date);
@@ -44,7 +55,15 @@
 
       const subCell = document.createElement('td');
       subCell.className = 'num';
-      subCell.textContent = formatPrice(item.subtotal);
+      if (item.cancelled) {
+        subCell.textContent = `${formatPrice(0)} `;
+        const note = document.createElement('div');
+        note.className = 'muted';
+        note.textContent = 'not charged';
+        subCell.append(note);
+      } else {
+        subCell.textContent = formatPrice(item.subtotal);
+      }
 
       const removeCell = document.createElement('td');
       const remove = document.createElement('button');
@@ -61,6 +80,9 @@
 
     total.textContent = formatPrice(cart.total);
   }
+
+  removeCancelledBtn.addEventListener('click', () =>
+    fetchJson('/api/cart/cancelled', { method: 'DELETE' }).then(render));
 
   clearBtn.addEventListener('click', () =>
     fetchJson('/api/cart', { method: 'DELETE' }).then(render));

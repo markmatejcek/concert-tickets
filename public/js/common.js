@@ -24,18 +24,40 @@ function readCartCookie() {
   }
 }
 
-function updateCartBadge(count) {
-  if (count === undefined) {
-    count = Object.values(readCartCookie()).reduce((sum, q) => sum + Number(q || 0), 0);
-  }
+// Update the header's cart count and the "event in your cart was cancelled" strip.
+// Pass a cart from the API (with count and cancelledCount), or nothing to fetch it.
+// Until the API answers, the badge shows the cookie's count as a quick first guess.
+async function updateCartBadge(cart) {
   const badge = document.getElementById('cart-count');
-  if (badge) badge.textContent = count;
+  if (cart === undefined) {
+    if (badge) badge.textContent = Object.values(readCartCookie()).reduce((sum, q) => sum + Number(q || 0), 0);
+    try { cart = await fetchJson('/api/cart'); } catch { return; }
+  }
+  if (badge) badge.textContent = cart.count;
+  renderCartAlert(cart.cancelledCount || 0);
+}
+
+function renderCartAlert(cancelledCount) {
+  const alert = document.getElementById('cart-alert');
+  if (!alert) return;
+  alert.hidden = cancelledCount === 0;
+  if (alert.hidden) return;
+  const onCart = location.pathname === '/cart.html';
+  alert.innerHTML = '';
+  alert.append(cancelledCount === 1
+    ? 'An event in your cart was cancelled by the venue and won\u2019t be charged. '
+    : `${cancelledCount} events in your cart were cancelled by the venue and won\u2019t be charged. `);
+  if (!onCart) {
+    alert.append(Object.assign(document.createElement('a'), { href: '/cart.html', textContent: 'Review cart' }));
+  }
 }
 
 async function fetchJson(url, options) {
   const res = await fetch(url, options);
   const data = await res.json();
-  if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
+  if (!res.ok) {
+    throw Object.assign(new Error(data.error || `Request failed (${res.status})`), { status: res.status });
+  }
   return data;
 }
 

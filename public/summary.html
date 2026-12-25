@@ -24,12 +24,15 @@
     </div>
   </header>
 
+  <div class="cart-alert" id="cart-alert" role="status" hidden></div>
+
   <main class="container">
     <a href="/cart.html" class="back-link">&larr; Back to cart</a>
     <h1>Order summary</h1>
     <p class="status" id="status">Loading summary…</p>
 
     <section class="summary" id="summary" hidden>
+      <p class="cancelled-note" id="cancelled-note" hidden></p>
       <h2 class="summary-heading">Tickets</h2>
       <ul class="summary-items" id="summary-items"></ul>
 

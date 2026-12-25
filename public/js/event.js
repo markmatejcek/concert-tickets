@@ -28,6 +28,19 @@
   status.hidden = true;
   detail.hidden = false;
 
+  // A cancelled event keeps its page, but tickets are no longer on sale.
+  function showCancelled() {
+    detail.classList.add('cancelled');
+    document.getElementById('cancelled-banner').hidden = false;
+    document.getElementById('add-form').remove();
+    document.getElementById('event-price').textContent = 'No longer on sale';
+  }
+
+  if (ev.status === 'cancelled') {
+    showCancelled();
+    return;
+  }
+
   document.getElementById('add-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const button = e.submitter;
@@ -40,13 +53,19 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ eventId: ev.id, quantity }),
       });
-      updateCartBadge(cart.count);
+      updateCartBadge(cart);
       notice.innerHTML = '';
       notice.append(
         `Added ${quantity} ticket${quantity > 1 ? 's' : ''} to your cart. `,
         Object.assign(document.createElement('a'), { href: '/cart.html', textContent: 'View cart' }),
       );
     } catch (err) {
+      // 409: the event was cancelled while this page was open.
+      if (err.status === 409) {
+        notice.textContent = '';
+        showCancelled();
+        return;
+      }
       notice.textContent = `Couldn't add to cart: ${err.message}`;
     } finally {
       button.disabled = false;

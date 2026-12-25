@@ -86,21 +86,31 @@ function readBody(req) {
 const listEvents = db.prepare('SELECT * FROM events ORDER BY event_date');
 const getEvent = db.prepare('SELECT * FROM events WHERE id = ?');
 
+const isCancelled = (event) => event.status === 'cancelled';
+
+// Cancelled events stay in the cart, flagged, so the buyer can see what
+// happened, but they are never charged: their subtotal is 0 and they are
+// left out of the count and the total.
 function cartSummary(cart) {
   const items = [];
   for (const [id, qty] of Object.entries(cart)) {
     const event = getEvent.get(Number(id));
-    if (event) items.push({ ...event, quantity: qty, subtotal: event.price * qty });
+    if (!event) continue;
+    const cancelled = isCancelled(event);
+    items.push({ ...event, cancelled, quantity: qty, subtotal: cancelled ? 0 : event.price * qty });
   }
-  const total = items.reduce((sum, i) => sum + i.subtotal, 0);
-  const count = items.reduce((sum, i) => sum + i.quantity, 0);
-  return { items, count, total };
+  const live = items.filter((i) => !i.cancelled);
+  const total = live.reduce((sum, i) => sum + i.subtotal, 0);
+  const count = live.reduce((sum, i) => sum + i.quantity, 0);
+  const cancelledCount = items.length - live.length;
+  return { items, count, total, cancelledCount };
 }
 
 // Full price breakdown for the summary page. Works in whole cents so the
 // numbers always add up exactly, then converts back to dollars.
 function orderSummary(cart) {
-  const { items, count } = cartSummary(cart);
+  const { items: allItems, count, cancelledCount } = cartSummary(cart);
+  const items = allItems.filter((i) => !i.cancelled);
   const cents = (n) => Math.round(n * 100);
 
   let subtotal = 0;
@@ -122,6 +132,7 @@ function orderSummary(cart) {
   return {
     items: lines,
     count,
+    cancelledCount,
     subtotal: subtotal / 100,
     fees: [
       { label: `Service fee (${PRICING.serviceFeeRate * 100}% per ticket)`, amount: serviceFee / 100 },
@@ -164,11 +175,23 @@ async function handleApi(req, res, url) {
     try { body = await readBody(req); } catch { return sendJson(res, 400, { error: 'Invalid JSON' }); }
     const id = Number(body.eventId);
     const qty = Number(body.quantity ?? 1);
-    if (!Number.isInteger(id) || !getEvent.get(id)) return sendJson(res, 404, { error: 'Event not found' });
+    const event = Number.isInteger(id) ? getEvent.get(id) : undefined;
+    if (!event) return sendJson(res, 404, { error: 'Event not found' });
+    if (isCancelled(event)) return sendJson(res, 409, { error: 'This event has been cancelled' });
     if (!Number.isInteger(qty) || qty < 1) return sendJson(res, 400, { error: 'Invalid quantity' });
 
     const cart = readCart(req);
     cart[id] = Math.min((cart[id] || 0) + qty, MAX_QTY);
+    return sendJson(res, 200, cartSummary(cart), { 'Set-Cookie': cartCookie(cart) });
+  }
+
+  // Remove every cancelled event from the cart
+  if (req.method === 'DELETE' && pathname === '/api/cart/cancelled') {
+    const cart = readCart(req);
+    for (const id of Object.keys(cart)) {
+      const event = getEvent.get(Number(id));
+      if (!event || isCancelled(event)) delete cart[id];
+    }
     return sendJson(res, 200, cartSummary(cart), { 'Set-Cookie': cartCookie(cart) });
   }
 
