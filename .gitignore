@@ -1,2 +1,3 @@
 node_modules/
 tickets.db
+.DS_Store
