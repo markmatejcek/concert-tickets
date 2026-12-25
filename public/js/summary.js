@@ -11,11 +11,21 @@
     return;
   }
 
-  updateCartBadge(summary.count);
+  updateCartBadge(summary);
 
+  // Cancelled events are already left out of the items and every total.
   if (summary.items.length === 0) {
-    status.textContent = 'Your cart is empty, so there is nothing to summarize yet.';
+    status.textContent = summary.cancelledCount > 0
+      ? `Nothing to pay for: the event${summary.cancelledCount > 1 ? 's' : ''} in your cart ${summary.cancelledCount > 1 ? 'were' : 'was'} cancelled by the venue.`
+      : 'Your cart is empty, so there is nothing to summarize yet.';
     return;
+  }
+
+  if (summary.cancelledCount > 0) {
+    const note = document.getElementById('cancelled-note');
+    const n = summary.cancelledCount;
+    note.textContent = `${n} cancelled event${n > 1 ? 's' : ''} in your cart ${n > 1 ? 'aren\u2019t' : 'isn\u2019t'} included in this total.`;
+    note.hidden = false;
   }
 
   const list = document.getElementById('summary-items');

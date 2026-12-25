@@ -11,6 +11,8 @@
   --on-accent: #111015;
   --header-bg: rgba(17, 16, 21, 0.92);
   --card-shadow: none;
+  --danger: #ff6b7a;
+  --danger-bg: rgba(255, 107, 122, 0.12);
   --radius: 10px;
   /* Base text size for the whole site. Every font size below is based on this. */
   --min-font: 16px;
@@ -31,6 +33,8 @@
   --on-accent: #ffffff;
   --header-bg: rgba(246, 244, 241, 0.92);
   --card-shadow: 0 1px 3px rgba(29, 26, 34, 0.08), 0 4px 12px rgba(29, 26, 34, 0.06);
+  --danger: #b3261e;
+  --danger-bg: rgba(179, 38, 30, 0.09);
   color-scheme: light;
 }
 
@@ -387,3 +391,59 @@ h1 { margin: 0 0 0.25rem; font-size: calc(var(--min-font) * 2); letter-spacing: 
 @media (prefers-reduced-motion: reduce) {
   .carousel-track { transition: none; }
 }
+
+/* ---------- cancelled events ---------- */
+
+/* Strip under the header when something in the cart was cancelled. */
+.cart-alert {
+  padding: 0.65rem 1.5rem;
+  background: var(--danger-bg);
+  border-bottom: 1px solid var(--danger);
+  color: var(--text);
+  text-align: center;
+}
+.cart-alert[hidden] { display: none; }
+.cart-alert a { color: var(--danger); font-weight: 600; }
+
+.cancelled-banner {
+  margin-bottom: 1rem;
+  padding: 0.85rem 1rem;
+  border-left: 4px solid var(--danger);
+  border-radius: 6px;
+  background: var(--danger-bg);
+}
+.cancelled-banner[hidden] { display: none; }
+.cancelled-banner strong { color: var(--danger); }
+.cancelled-banner a { display: inline-block; margin-top: 0.35rem; font-weight: 600; }
+
+.badge-cancelled {
+  display: inline-block;
+  margin-bottom: 0.4rem;
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  background: var(--danger);
+  color: var(--bg);
+  font-size: calc(var(--min-font) * 0.8);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.cart-table .badge-cancelled { margin: 0.35rem 0 0; }
+
+.event-card.cancelled img { filter: grayscale(1); opacity: 0.55; }
+.event-card.cancelled .price { color: var(--muted); font-weight: 600; font-size: var(--min-font); }
+.event-card.cancelled .date,
+.event-detail.cancelled #event-date,
+.cart-table tr.cancelled td:nth-child(2) { text-decoration: line-through; color: var(--muted); }
+.event-detail.cancelled img { filter: grayscale(1); opacity: 0.6; }
+
+.cancelled-actions { margin-top: 1rem; }
+.cancelled-actions[hidden] { display: none; }
+.cancelled-actions .btn { margin-top: 0; }
+
+.cancelled-note {
+  margin: 0 0 1rem;
+  padding: 0.65rem 1rem;
+  border-radius: 6px;
+  background: var(--danger-bg);
+}
+.cancelled-note[hidden] { display: none; }

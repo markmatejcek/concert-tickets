@@ -24,10 +24,16 @@
     </div>
   </header>
 
+  <div class="cart-alert" id="cart-alert" role="status" hidden></div>
+
   <main class="container">
     <a href="/" class="back-link">&larr; Keep browsing</a>
     <h1>Your cart</h1>
     <p class="status" id="status">Loading cart…</p>
+
+    <div class="cancelled-actions" id="cancelled-actions" hidden>
+      <button type="button" class="btn btn-secondary" id="remove-cancelled">Remove cancelled events</button>
+    </div>
 
     <table class="cart-table" id="cart-table" hidden>
       <thead>

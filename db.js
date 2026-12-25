@@ -13,9 +13,23 @@ db.exec(`
     event_date  TEXT    NOT NULL,  -- ISO 8601, e.g. 2027-02-14T20:00
     price       REAL    NOT NULL,
     image_url   TEXT    NOT NULL,
-    description TEXT    NOT NULL
+    description TEXT    NOT NULL,
+    status      TEXT    NOT NULL DEFAULT 'scheduled'
+                CHECK (status IN ('scheduled', 'cancelled')),
+    cancelled_at TEXT              -- ISO 8601 time the event was cancelled
   )
 `);
+
+// CREATE TABLE IF NOT EXISTS leaves an older tickets.db as it was, so add
+// any column it is missing.
+const columns = new Set(db.prepare('PRAGMA table_info(events)').all().map((c) => c.name));
+if (!columns.has('status')) {
+  db.exec(`ALTER TABLE events ADD COLUMN status TEXT NOT NULL DEFAULT 'scheduled'
+           CHECK (status IN ('scheduled', 'cancelled'))`);
+}
+if (!columns.has('cancelled_at')) {
+  db.exec('ALTER TABLE events ADD COLUMN cancelled_at TEXT');
+}
 
 // Placeholder data: made-up artists and venues, images from picsum.photos.
 const seed = [
