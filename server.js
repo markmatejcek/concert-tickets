@@ -245,6 +245,7 @@ const server = http.createServer((req, res) => {
   }
 });
 
-server.listen(PORT, () => {
+// 127.0.0.1 means only this computer can connect.
+server.listen(PORT, '127.0.0.1', () => {
   console.log(`Concert tickets running at http://localhost:${PORT}`);
 });
