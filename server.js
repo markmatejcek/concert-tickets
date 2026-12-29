@@ -213,8 +213,16 @@ async function handleApi(req, res, url) {
 
 // ---------- static files ----------
 
+function sendBadRequest(res) {
+  res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' });
+  res.end('Bad request');
+}
+
 function serveStatic(req, res, url) {
-  let pathname = decodeURIComponent(url.pathname);
+  let pathname;
+  try { pathname = decodeURIComponent(url.pathname); } catch { return sendBadRequest(res); }
+  // fs.readFile throws on a path containing a null byte (/%00).
+  if (pathname.includes('\0')) return sendBadRequest(res);
   if (pathname === '/') pathname = '/index.html';
 
   const filePath = path.normalize(path.join(PUBLIC_DIR, pathname));
@@ -234,7 +242,13 @@ function serveStatic(req, res, url) {
 }
 
 const server = http.createServer((req, res) => {
-  const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+  // An uncaught error here would stop the whole server, so refuse bad addresses.
+  let url;
+  try {
+    url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+  } catch {
+    return sendBadRequest(res);
+  }
   if (url.pathname.startsWith('/api/')) {
     handleApi(req, res, url).catch((err) => {
       console.error(err);
