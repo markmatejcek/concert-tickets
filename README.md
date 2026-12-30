@@ -52,3 +52,5 @@ A cancelled event is kept, not deleted, so links to it still work:
 - `POST /api/cart` refuses it with 409.
 
 **Rule for a future checkout:** check every item's `status` again at the moment of payment, and refuse with 409 if any is cancelled. An event can be cancelled after the buyer last saw the summary.
+
+Maintained by Mark while learning Git and GitHub.
